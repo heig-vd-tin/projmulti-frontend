@@ -108,6 +108,18 @@
               @update:model-value="(v) => setProposed(p, v)"
             />
             <v-spacer />
+            <v-btn
+              v-if="session.canDeleteProject(p)"
+              variant="text"
+              color="error"
+              prepend-icon="mdi-delete-outline"
+              :loading="deleting === p.id"
+              :disabled="deleting === p.id"
+              data-testid="delete-project"
+              @click="deleteProject(p)"
+            >
+              Supprimer
+            </v-btn>
             <v-btn variant="text" prepend-icon="mdi-eye-outline" @click="openProject(ordered, p)">Voir</v-btn>
             <v-btn variant="text" prepend-icon="mdi-file-pdf-box" :loading="exporting === p.id" @click="exportPdf(p)">PDF</v-btn>
             <v-btn
@@ -150,6 +162,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import EmptyState from '@/components/common/EmptyState.vue'
 import DomainBadges from '@/components/projects/DomainBadges.vue'
+import { useDeleteProject } from '@/composables/useDeleteProject'
 import { useOpenProject } from '@/composables/useOpenProject'
 import { useNotifyStore } from '@/stores/notify'
 import { useProjectsStore } from '@/stores/projects'
@@ -166,6 +179,7 @@ const loading = ref(false)
 const exporting = ref(null)
 const duplicating = ref(null)
 const proposing = ref(null)
+const { deleting, deleteProject } = useDeleteProject()
 
 // Filtre d'année en haut (?year=2026 ou ?year=all) ; par défaut l'année en cours.
 const yearChoices = computed(() => {

@@ -99,6 +99,13 @@ export const useProjectsStore = defineStore('projects', () => {
     return copy
   }
 
+  // Suppression définitive (le serveur refuse si des étudiants l'ont choisi).
+  async function remove(id) {
+    await http.post(`/project/${id}/delete`)
+    all.value = all.value.filter((p) => p.id !== id)
+    owned.value = owned.value.filter((p) => p.id !== id)
+  }
+
   async function exportPdf(project) {
     try {
       const response = await http.get(`/project/${project.id}/pdf`, { responseType: 'blob' })
@@ -130,5 +137,5 @@ export const useProjectsStore = defineStore('projects', () => {
     return data
   }
 
-  return { all, owned, loading, loaded, fetchAll, changeYear, fetchOwned, fetchFull, create, edit, duplicate, exportPdf, setSelected, setProposed, setLocked, patch: (id, f) => { patch(all, id, f); patch(owned, id, f) } }
+  return { all, owned, loading, loaded, fetchAll, changeYear, fetchOwned, fetchFull, create, edit, duplicate, remove, exportPdf, setSelected, setProposed, setLocked, patch: (id, f) => { patch(all, id, f); patch(owned, id, f) } }
 })

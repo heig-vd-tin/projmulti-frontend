@@ -44,6 +44,11 @@ export const useSessionStore = defineStore('session', () => {
   const isCurrentYear = computed(() => year.value === settings.value.current_year)
   // Le prof crée / modifie ses projets seulement pendant la phase « projects » ; l'admin toujours.
   const canEditProjects = computed(() => user.value.isAdmin || (user.value.isTeacher && phase.value === 'projects'))
+  // Suppression : projet du cours en cours, pendant la saisie des projets, par son responsable ou l'admin.
+  function canDeleteProject(p) {
+    if (!p || phase.value !== 'projects' || p.year !== settings.value.current_year) return false
+    return user.value.isAdmin || (user.value.isTeacher && p.owner_id === user.value.id)
+  }
   const studentClosed = computed(() => user.value.isStudent && phase.value !== 'preferences')
   const years = computed(() => {
     const ys = new Set(settings.value.years || [])
@@ -118,7 +123,7 @@ export const useSessionStore = defineStore('session', () => {
 
   return {
     user, settings, selectedYear, domains, orientations, tags, status, fatalError,
-    phase, phaseInfo, currentYear, year, isCurrentYear, canEditProjects, studentClosed, years,
+    phase, phaseInfo, currentYear, year, isCurrentYear, canEditProjects, canDeleteProject, studentClosed, years,
     fetchUser, fetchSettings, fetchReference, updateSettings, startNewYear, markClosed, boot,
   }
 })

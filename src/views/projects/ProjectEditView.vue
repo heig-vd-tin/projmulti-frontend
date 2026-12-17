@@ -97,6 +97,24 @@
         />
       </section>
 
+      <section v-if="editing && session.canDeleteProject(original)" class="surface-card pa-5 pa-sm-6">
+        <h2 class="section-title">Supprimer le projet</h2>
+        <p class="section-hint">
+          Suppression définitive, possible tant que la saisie des projets est ouverte. Pour seulement le cacher aux étudiants, passez-le en brouillon.
+        </p>
+        <v-btn
+          variant="outlined"
+          color="error"
+          prepend-icon="mdi-delete-outline"
+          :loading="!!deleting"
+          :disabled="!!saving || !!deleting"
+          data-testid="delete-project"
+          @click="removeProject"
+        >
+          Supprimer ce projet
+        </v-btn>
+      </section>
+
       <v-alert v-if="formErrors.length" ref="errorBox" type="warning" variant="tonal" icon="mdi-alert-outline" data-testid="form-errors" tabindex="-1">
         <div class="font-weight-bold mb-1">Le projet n'est pas encore enregistré :</div>
         <ul class="pl-5"><li v-for="(e, i) in formErrors" :key="i">{{ e }}</li></ul>
@@ -136,6 +154,7 @@ import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import RichEditor from '@/components/editor/RichEditor.vue'
 import { useDark } from '@/composables/useDark'
+import { useDeleteProject } from '@/composables/useDeleteProject'
 import { useConfirmStore } from '@/stores/confirm'
 import { useNotifyStore } from '@/stores/notify'
 import { useProjectsStore } from '@/stores/projects'
@@ -158,6 +177,7 @@ const confirm = useConfirmStore()
 const router = useRouter()
 const dark = useDark()
 const { xs } = useDisplay()
+const { deleting, deleteProject } = useDeleteProject()
 
 const editing = computed(() => !!props.id)
 const original = ref(null)
@@ -311,6 +331,15 @@ async function submit(close) {
   } finally {
     saving.value = false
   }
+}
+
+// Après suppression : retour à la liste d'où l'on vient, jamais à la page du projet supprimé.
+async function removeProject() {
+  if (!(await deleteProject(original.value))) return
+  leaving = true
+  const back = window.history.state && window.history.state.back
+  if (back && back.split(/[?#]/)[0] !== `/project/${props.id}`) router.back()
+  else router.replace(session.user.isAdmin ? '/all-projects' : '/my-projects')
 }
 
 // Venu de la page du projet : on y retourne (sans empiler l'historique).
